@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Finance Pro | V24 Custom Theme</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* 🍎 默认浅色变量 */
+        :root {
+            --primary: #0A7AFF; --success: #34C759; --danger: #FF3B30; --warning: #FF9500;
+            --bg: #F5F5F7; --surface: #FFFFFF; --text-main: #1D1D1F; 
+            --text-sub: #86868B; --border: #E5E5EA; --hover: #F2F2F7;
+            --shadow: 0 10px 30px rgba(0,0,0,0.03);
+            --radius-xl: 28px; --radius-lg: 20px; --radius-md: 14px;
+        }
+
+        /* 🌙 强制深色变量 (通过 data-theme 触发) */
+        [data-theme="dark"] {
+            --bg: #000000; --surface: #1C1C1E; --text-main: #F5F5F7;
+            --text-sub: #98989D; --border: #38383A; --hover: #2C2C2E;
+            --shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", sans-serif; background: var(--bg); margin: 0; padding: 20px 15px; color: var(--text-main); line-height: 1.5; transition: background 0.4s, color 0.4s; -webkit-font-smoothing: antialiased; }
+        .container { max-width: 900px; margin: 0 auto; padding-bottom: 100px; }
+
+        /* 工具栏 & 导航 */
+        .utility-bar { display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin-bottom: 20px; flex-wrap: wrap;}
+        .util-btn { background: transparent; border: 1px solid var(--border); padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 600; color: var(--text-sub); cursor: pointer; transition: 0.2s;}
+        .util-btn:hover { background: var(--hover); color: var(--text-main); border-color: var(--text-sub);}
+        
+        .lang-switch { display: inline-flex; background: var(--hover); border-radius: 20px; padding: 2px;}
+        .lang-btn { padding: 4px 12px; border: none; background: transparent; border-radius: 18px; font-size: 12px; font-weight: 600; color: var(--text-sub); cursor: pointer; transition: 0.3s; }
+        .lang-btn.active { background: var(--surface); color: var(--text-main); box-shadow: 0 2px 5px rgba(0,0,0,0.08); }
+
+        /* ✨ 主题切换按钮 ✨ */
+        .theme-toggle { background: var(--hover); border: 1px solid var(--border); border-radius: 50%; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 16px; transition: 0.3s;}
+        .theme-toggle:hover { background: var(--border); transform: scale(1.1);}
+
+        header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 25px; flex-wrap: wrap; gap: 20px;}
+        .greeting { font-size: 14px; color: var(--text-sub); font-weight: 600; margin-bottom: 4px; display: block;}
+        .title-area h1 { margin: 0; font-size: 34px; font-weight: 800; letter-spacing: -1px; }
+        
+        .ios-segment { display: flex; background: var(--border); padding: 4px; border-radius: 16px; gap: 2px; width: 100%; max-width: 400px;}
+        .seg-tab { padding: 12px 0; flex: 1; border: none; background: transparent; border-radius: 12px; font-size: 14px; font-weight: 600; color: var(--text-sub); cursor: pointer; transition: 0.3s; text-align: center;}
+        .seg-tab.active { background: var(--surface); color: var(--text-main); box-shadow: 0 2px 10px rgba(0,0,0,0.06); }
+
+        .card { background: var(--surface); border-radius: var(--radius-xl); padding: 30px; margin-bottom: 20px; box-shadow: var(--shadow); border: 1px solid rgba(255,255,255,0.05); transition: background 0.4s, border 0.4s;}
+        .date-picker { font-family: inherit; font-size: 15px; font-weight: 700; padding: 10px 16px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); color: var(--text-main); outline: none; cursor: pointer; transition: 0.2s;}
+        .date-picker:hover { border-color: var(--primary); }
+
+        /* 时空引擎控制器 */
+        .time-engine-bar { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-bottom: 25px; flex-wrap: wrap; }
+        .time-select { background: var(--hover); color: var(--primary); border: none; }
+
+        /* 总裁看板 */
+        .dashboard-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px;}
+        .main-stat-card { background: var(--surface); border-radius: var(--radius-xl); padding: 30px; box-shadow: var(--shadow); display: flex; flex-direction: column; justify-content: center; position: relative; overflow: hidden;}
+        .main-stat-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px; background: linear-gradient(90deg, var(--primary), #AF52DE); }
+        .stat-label { font-size: 14px; color: var(--text-sub); font-weight: 600; margin-bottom: 10px; }
+        .stat-huge { font-size: 44px; font-weight: 800; letter-spacing: -2px; margin-bottom: 15px; color: var(--text-main);}
+        .sub-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; border-top: 1px solid var(--border); padding-top: 20px;}
+        .sub-val { font-size: 20px; font-weight: 700; margin-top: 5px; }
+
+        .badge-compare { font-size: 12px; padding: 5px 10px; border-radius: 8px; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; width: fit-content;}
+        .badge-bad { background: rgba(255,59,48,0.1); color: var(--danger); } 
+        .badge-good { background: rgba(52,199,89,0.1); color: var(--success); } 
+        .badge-neutral { background: var(--hover); color: var(--text-sub); }
+
+        .mini-toggle { display: flex; background: var(--hover); border-radius: 10px; padding: 3px; }
+        .mini-btn { border: none; background: transparent; font-size: 12px; font-weight: 600; padding: 6px 12px; border-radius: 8px; cursor: pointer; color: var(--text-sub); transition: 0.2s;}
+        .mini-btn.active { background: var(--surface); color: var(--text-main); box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
+
+        /* 瀑布流 */
+        .tl-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .tl-header h3 { margin: 0; font-size: 20px; font-weight: 700; }
+        .tl-group { margin-bottom: 25px; }
+        .tl-date { font-size: 14px; font-weight: 600; color: var(--text-sub); margin-bottom: 12px; display: flex; justify-content: space-between; padding-bottom: 8px; border-bottom: 1px solid var(--border);}
+        .tl-item { display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; background: var(--surface); border-radius: var(--radius-lg); margin-bottom: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.02); border: 1px solid rgba(0,0,0,0.02); transition: 0.2s; }
+        .tl-item:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0,0,0,0.05); }
+        .tl-left { display: flex; align-items: center; gap: 15px; }
+        .tl-icon { width: 44px; height: 44px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 20px; background: var(--hover); }
+        .tl-note { font-size: 16px; font-weight: 600; color: var(--text-main); margin-bottom: 2px;}
+        .tl-amt { font-size: 18px; font-weight: 700; letter-spacing: -0.5px;}
+        .tl-del { font-size: 12px; color: var(--danger); background: var(--hover); border: none; padding: 6px 12px; border-radius:8px; opacity: 0.3; transition: 0.2s; cursor: pointer; font-weight: 600;}
+        .tl-item:hover .tl-del { opacity: 1; }
+
+        /* 日历 */
+        .calendar { width: 100%; border-collapse: separate; border-spacing: 6px; table-layout: fixed; }
+        .calendar th { font-size: 13px; color: var(--text-sub); padding-bottom: 10px; font-weight: 600; }
+        .calendar td { height: 75px; border-radius: var(--radius-md); vertical-align: top; padding: 10px; cursor: pointer; transition: 0.2s; background: var(--surface); border: 1px solid var(--border);}
+        .calendar td:hover { background: var(--hover); border-color: var(--text-sub);}
+        .calendar td.active { background: var(--surface); border-color: var(--primary); box-shadow: 0 4px 15px rgba(0,113,227,0.2);}
+        .calendar td.muted { opacity: 0.2; pointer-events: none; background: transparent; border-color: transparent;}
+        .cal-date { font-size: 16px; font-weight: 700; display: block; margin-bottom: 6px; color: var(--text-main);}
+        .cal-dot { font-size: 11px; font-weight: 700; display: block; line-height: 1.4; }
+
+        /* 万能沙盒 UI */
+        .omni-row { display: flex; gap: 15px; flex-wrap: wrap; margin-bottom: 20px; align-items: center; background: var(--hover); padding: 20px; border-radius: var(--radius-lg);}
+        .omni-btn { background: var(--primary); color: white; border: none; padding: 16px 20px; border-radius: var(--radius-md); font-weight: 700; cursor: pointer; width: 100%; font-size: 16px; transition: 0.2s; box-shadow: 0 8px 20px rgba(0,113,227,0.2);}
+        .omni-btn:hover { transform: translateY(-2px); box-shadow: 0 12px 25px rgba(0,113,227,0.3); }
+        .tag-chip { background: var(--primary); color: white; padding: 6px 12px; border-radius: 16px; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 2px 8px rgba(0,113,227,0.3);}
+        .tag-chip span { cursor: pointer; background: rgba(255,255,255,0.2); border-radius: 50%; width: 18px; height: 18px; display: inline-flex; align-items: center; justify-content: center; transition: 0.2s;}
+
+        /* 弹窗与表单 */
+        .fab { position: fixed; bottom: 40px; right: 40px; width: 64px; height: 64px; background: var(--primary); color: white; border-radius: 32px; display: flex; align-items: center; justify-content: center; font-size: 32px; font-weight: 300; box-shadow: 0 12px 30px rgba(0,113,227,0.4); cursor: pointer; z-index: 100; border: none; transition: 0.3s; }
+        .fab:hover { transform: scale(1.05); }
+        .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); display: none; justify-content: center; align-items: center; z-index: 1000; opacity: 0; transition: 0.3s ease; }
+        .modal { background: var(--surface); width: 90%; max-width: 450px; border-radius: var(--radius-xl); padding: 35px 30px; box-shadow: 0 24px 48px rgba(0,0,0,0.3); transform: translateY(30px) scale(0.95); transition: 0.3s cubic-bezier(0.25, 0.8, 0.25, 1); border: 1px solid rgba(255,255,255,0.1); max-height: 90vh; overflow-y: auto;}
+        .modal.show { transform: translateY(0) scale(1); }
+        .form-control { width: 100%; box-sizing: border-box; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius-md); font-size: 16px; background: var(--bg); color: var(--text-main); outline: none; margin-bottom: 20px; transition: 0.2s;}
+        .form-control:focus { background: var(--surface); border-color: var(--primary); box-shadow: 0 0 0 4px rgba(0,113,227,0.1); }
+        .type-toggle { display: flex; background: var(--hover); border-radius: var(--radius-md); padding: 5px; margin-bottom: 25px; }
+        .type-btn { flex: 1; padding: 14px; border: none; background: transparent; border-radius: 12px; font-size: 16px; font-weight: 600; color: var(--text-sub); cursor: pointer; transition: 0.2s; }
+        .type-btn.active.exp { background: var(--surface); color: var(--danger); box-shadow: 0 4px 12px rgba(0,0,0,0.06); }
+        .type-btn.active.inc { background: var(--surface); color: var(--success); box-shadow: 0 4px 12px rgba(0,0,0,0.06); }
+        .btn-submit { width: 100%; background: var(--text-main); color: var(--bg); border: none; padding: 18px; border-radius: var(--radius-md); font-size: 18px; font-weight: 700; cursor: pointer; transition: 0.2s;}
+        
+        /* ✨ 词典管理面板 UI ✨ */
+        .dict-manager-box { background: var(--hover); border-radius: var(--radius-lg); padding: 15px; margin-bottom: 20px;}
+        .dict-item { display: flex; align-items: center; justify-content: space-between; padding: 12px 15px; background: var(--surface); border-radius: 12px; margin-bottom: 10px; border: 1px solid var(--border); box-shadow: 0 2px 8px rgba(0,0,0,0.02);}
+        .dict-item-text { font-size: 15px; font-weight: 600; color: var(--text-main);}
+        .dict-item-text span { color: var(--primary); margin-left: 5px;}
+        .dict-del-btn { background: rgba(255,59,48,0.1); color: var(--danger); border: none; padding: 6px 12px; border-radius: 8px; font-weight: 600; cursor: pointer; transition: 0.2s;}
+        .dict-del-btn:hover { background: var(--danger); color: white;}
+        
+        .dict-add-box { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;}
+        
+        .hidden { display: none !important; }
+        @media (max-width: 768px) {
+            .dashboard-grid { grid-template-columns: 1fr; }
+            .ios-segment { max-width: 100%; }
+            .fab { bottom: 20px; right: 20px; }
+            .calendar td { height: 60px; padding: 4px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="utility-bar">
+        <button onclick="toggleTheme()" class="theme-toggle" id="themeBtn" title="Theme Toggle">🌞</button>
+        
+        <button onclick="openDictModal()" class="util-btn" id="t_btnDict">📖 사전 (翻译词典)</button>
+        <button onclick="exportToExcel()" class="util-btn" id="t_btnExcel">Excel ⬇️</button>
+        <button onclick="exportJSONBackup()" class="util-btn" id="t_btnBackup">Backup 📦</button>
+        <button onclick="document.getElementById('importFile').click()" class="util-btn" id="t_btnRestore">Restore 🔄</button>
+        <input type="file" id="importFile" accept=".json" style="display:none" onchange="importJSONBackup(event)">
+        <div class="lang-switch">
+            <button class="lang-btn active" id="lang-ko" onclick="switchLang('ko')">KO</button>
+            <button class="lang-btn" id="lang-zh" onclick="switchLang('zh')">ZH</button>
+        </div>
+    </div>
+
+    <header>
+        <div class="title-area">
+            <span class="greeting" id="t_greeting">환영합니다.</span>
+            <h1 id="t_mainTitle">Finance Pro</h1>
+        </div>
+        <div class="ios-segment">
+            <button class="seg-tab active" onclick="switchView('dashboard')" id="tab_dashboard">대시보드</button>
+            <button class="seg-tab" onclick="switchView('calendar')" id="tab_calendar">달력</button>
+            <button class="seg-tab" onclick="switchView('omni')" id="tab_omni">분석</button>
+        </div>
+    </header>
+
+    <div class="time-engine-bar" id="sharedHeader">
+        <select id="dashType" class="date-picker time-select" onchange="changeDashType()">
+            <option value="day" id="t_optDay">일 (日)</option>
+            <option value="month" selected id="t_optMonth">월 (月)</option>
+            <option value="year" id="t_optYear">연 (年)</option>
+        </select>
+        
+        <input type="date" id="dashValDay" class="date-picker hidden" onchange="changeDashVal()">
+        <input type="month" id="dashValMonth" class="date-picker" onchange="changeDashVal()">
+        <input type="number" id="dashValYear" class="date-picker hidden" placeholder="YYYY" min="2000" max="2100" onchange="changeDashVal()">
+    </div>
+
+    <div id="view-dashboard">
+        <div class="dashboard-grid">
+            <div class="main-stat-card">
+                <div class="stat-label" id="t_dashNet">선택 기간 순이익</div>
+                <div class="stat-huge" id="dashNet">₩0</div>
+                <div id="cmpNet" class="badge-compare">-</div>
+                
+                <div class="sub-stats">
+                    <div>
+                        <div class="stat-label" style="margin-bottom:2px;" id="t_dashInc">수입 (Income)</div>
+                        <div class="sub-val" style="color:var(--success);" id="dashInc">₩0</div>
+                    </div>
+                    <div>
+                        <div class="stat-label" style="margin-bottom:2px;" id="t_dashExp">지출 (Expense)</div>
+                        <div class="sub-val" style="color:var(--danger);" id="dashExp">₩0</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card" style="margin:0; display:flex; flex-direction:column; align-items:center; justify-content:center; padding: 25px;">
+                <div style="display:flex; justify-content:space-between; width:100%; align-items:center; margin-bottom: 15px;">
+                    <div class="stat-label" style="margin:0;" id="t_chartTitle">분포 (分布)</div>
+                    <div class="mini-toggle">
+                        <button class="mini-btn active" id="btnChartExp" onclick="setChartMode('exp')">지출</button>
+                        <button class="mini-btn" id="btnChartInc" onclick="setChartMode('inc')">수입</button>
+                    </div>
+                </div>
+                <div style="width: 200px; height: 200px; position: relative;">
+                    <canvas id="expenseChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div>
+            <div class="tl-header"><h3 id="timelineTitle">내역</h3></div>
+            <div id="timelineContainer"></div>
+        </div>
+    </div>
+
+    <div id="view-calendar" class="hidden">
+        <div class="card" style="background: var(--surface); padding:15px;">
+            <table class="calendar">
+                <thead><tr><th id="day0">일</th><th id="day1">월</th><th id="day2">화</th><th id="day3">수</th><th id="day4">목</th><th id="day5">금</th><th id="day6">토</th></tr></thead>
+                <tbody id="calendarBody"></tbody>
+            </table>
+            <div style="text-align: center; margin-top: 15px;">
+                <button onclick="clearDateSelection()" class="util-btn" style="display:none;" id="btnClearSelection">선택 취소</button>
+            </div>
+        </div>
+        <div id="calTimelineContainer" style="margin-top: 20px;"></div>
+    </div>
+
+    <div id="view-omni" class="hidden">
+        <div class="card">
+            <h2 style="margin:0 0 10px 0; font-size: 24px; font-weight:800;" id="t_omniTitle">만능 분석</h2>
+            <p style="font-size:15px; color:var(--text-sub); margin-bottom:30px;" id="t_omniSub">항목을 다중 선택하여 합산 분석하세요.</p>
+            
+            <div class="omni-row">
+                <span style="font-weight: 600; color:var(--text-main); width: 60px;" id="t_omniTarget">대상:</span>
+                <div style="flex:1;">
+                    <div id="omniTagContainer" style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px;"></div>
+                    <div style="display:flex; gap:10px;">
+                        <select id="omniItemSelect" class="date-picker" style="flex:1;" onchange="addOmniTag(this.value)">
+                            <option value="" id="t_omniAdd">+ 항목 추가</option>
+                        </select>
+                        <button onclick="clearOmniTags()" class="util-btn" id="t_omniClearAll">전체 (All)</button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="omni-row" style="background: rgba(0,113,227,0.05);">
+                <span style="font-weight: 600; color:var(--primary); width: 60px;" id="t_omniRangeA">기간 A:</span>
+                <input type="date" id="omniStartA" class="date-picker" style="flex:1; min-width:120px;">
+                <span style="color:var(--text-sub)">~</span>
+                <input type="date" id="omniEndA" class="date-picker" style="flex:1; min-width:120px;">
+            </div>
+
+            <div class="omni-row" style="background: rgba(255,149,0,0.05);">
+                <span style="font-weight: 600; color:var(--warning); width: 60px;" id="t_omniRangeB">기간 B:</span>
+                <input type="date" id="omniStartB" class="date-picker" style="flex:1; min-width:120px;">
+                <span style="color:var(--text-sub)">~</span>
+                <input type="date" id="omniEndB" class="date-picker" style="flex:1; min-width:120px;">
+            </div>
+            <button class="omni-btn" onclick="doOmniCalc()" id="t_btnOmni">분석 실행</button>
+        </div>
+
+        <div id="omniResults" style="display: none;">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; margin-bottom: 20px;">
+                <div class="card" style="border: 2px solid var(--primary); margin:0;">
+                    <div style="font-size:16px; font-weight:800; color:var(--primary); margin-bottom:10px;" id="t_resA">기간 A</div>
+                    <div style="font-size:13px; color:var(--text-sub); margin-bottom:20px; font-weight:500;" id="lblRangeA"></div>
+                    <div style="display:flex; justify-content:space-between; margin-bottom:10px;"><span style="color:var(--text-sub); font-weight:600;" id="t_a_inc">수입</span><strong style="color:var(--success); font-size:16px;" id="omniIncA">0</strong></div>
+                    <div style="display:flex; justify-content:space-between; margin-bottom:20px;"><span style="color:var(--text-sub); font-weight:600;" id="t_a_exp">지출</span><strong style="color:var(--danger); font-size:16px;" id="omniExpA">0</strong></div>
+                    <div style="display:flex; justify-content:space-between; border-top:1px solid var(--border); padding-top:15px;"><strong id="t_a_net" style="color:var(--text-sub);">순이익</strong><strong style="font-size:24px; letter-spacing:-0.5px;" id="omniNetA">0</strong></div>
+                </div>
+                <div class="card" style="border: 2px solid var(--warning); margin:0;" id="resCardB">
+                    <div style="font-size:16px; font-weight:800; color:var(--warning); margin-bottom:10px;" id="t_resB">기간 B</div>
+                    <div style="font-size:13px; color:var(--text-sub); margin-bottom:20px; font-weight:500;" id="lblRangeB"></div>
+                    <div style="display:flex; justify-content:space-between; margin-bottom:10px;"><span style="color:var(--text-sub); font-weight:600;" id="t_b_inc">수입</span><strong style="color:var(--success); font-size:16px;" id="omniIncB">0</strong></div>
+                    <div style="display:flex; justify-content:space-between; margin-bottom:20px;"><span style="color:var(--text-sub); font-weight:600;" id="t_b_exp">지출</span><strong style="color:var(--danger); font-size:16px;" id="omniExpB">0</strong></div>
+                    <div style="display:flex; justify-content:space-between; border-top:1px solid var(--border); padding-top:15px;"><strong id="t_b_net" style="color:var(--text-sub);">순이익</strong><strong style="font-size:24px; letter-spacing:-0.5px;" id="omniNetB">0</strong></div>
+                </div>
+            </div>
+            <div class="card" style="background: var(--text-main); color: var(--bg);" id="diffPanel">
+                <h3 style="margin:0 0 20px 0; color:var(--bg); font-size:18px;" id="t_diffTitle">차액 비교 (B 대비 A)</h3>
+                <div style="display:flex; justify-content:space-around; flex-wrap:wrap; gap:15px;">
+                    <div id="diffIncBadge" style="padding:10px 20px; border-radius:14px; background:rgba(255,255,255,0.1); font-weight:700; font-size:14px;">-</div>
+                    <div id="diffExpBadge" style="padding:10px 20px; border-radius:14px; background:rgba(255,255,255,0.1); font-weight:700; font-size:14px;">-</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="addModal">
+    <div class="modal" id="modalContent">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px;">
+            <h2 style="margin:0; font-size: 24px; font-weight:800; letter-spacing:-0.5px;" id="t_modalTitle">기록하기</h2>
+            <button style="background:var(--hover); border:none; width:36px; height:36px; border-radius:18px; font-size:16px; font-weight:600; color:var(--text-sub); cursor:pointer;" onclick="closeModal('addModal', 'modalContent')">✕</button>
+        </div>
+        
+        <div class="type-toggle">
+            <button class="type-btn exp active" id="btnTypeExp" onclick="setEntryType('exp')">지출</button>
+            <button class="type-btn inc" id="btnTypeInc" onclick="setEntryType('inc')">수입</button>
+        </div>
+        <input type="hidden" id="fType" value="exp">
+        <input type="date" id="fDate" class="form-control">
+        
+        <input type="text" id="fNote" class="form-control" list="historyNotes" autocomplete="off" placeholder="내역 (예: 식비)">
+        <datalist id="historyNotes"></datalist>
+
+        <input type="number" id="fAmt" class="form-control" placeholder="0" style="font-size: 40px; font-weight: 800; padding: 25px 20px; text-align:right; letter-spacing:-1px; border-color:transparent; background:var(--bg);">
+        <button class="btn-submit" onclick="handleAdd()" id="t_saveBtn">저장</button>
+    </div>
+</div>
+
+<div class="modal-overlay" id="dictModal">
+    <div class="modal" id="dictModalContent" style="max-height: 85vh; overflow-y: auto;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+            <h2 style="margin:0; font-size: 22px; font-weight:800;" id="t_dictTitle">사전 관리 (翻译词典库)</h2>
+            <button style="background:var(--hover); border:none; width:36px; height:36px; border-radius:18px; font-size:16px; color:var(--text-sub); cursor:pointer;" onclick="closeModal('dictModal', 'dictModalContent')">✕</button>
+        </div>
+        <p style="font-size:14px; color:var(--text-sub); margin-top:0; margin-bottom: 20px;" id="t_dictSub">底层存储为韩文，中文模式下显示为您设置的词汇。</p>
+        
+        <div style="background: var(--bg); border: 1px solid var(--border); border-radius: 16px; padding: 20px; margin-bottom: 25px;">
+            <h4 style="margin:0 0 15px 0; font-size: 15px; color:var(--text-main);" id="t_dictAddHeader">새 단어 추가 (添加新对照)</h4>
+            <div class="dict-add-box">
+                <input type="text" id="dKey" class="form-control" style="margin:0; padding:12px; font-size:15px;" placeholder="한국어 (如: 식비)">
+                <input type="text" id="dVal" class="form-control" style="margin:0; padding:12px; font-size:15px;" placeholder="中文 (如: 餐饮)">
+            </div>
+            <button class="omni-btn" style="padding:12px; font-size:15px; margin-top:15px;" onclick="addDictItem()" id="t_dictAdd">저장 (保存)</button>
+        </div>
+
+        <h4 style="margin:0 0 10px 0; font-size: 15px; color:var(--text-sub);" id="t_dictListHeader">현재 목록 (已有词汇)</h4>
+        <div class="dict-manager-box" id="dictListContainer">
+            </div>
+    </div>
+</div>
+
+<button class="fab" onclick="openAddModal()">
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+</button>
+
+<script>
+    const i18n = {
+        ko: {
+            title: "Finance Pro", greeting: "환영합니다.", 
+            tabDash: "대시보드", tabCal: "달력", tabOmni: "분석",
+            btnExcel: "Excel", btnBackup: "Backup", btnRestore: "Restore", btnDict: "📖 사전 관리",
+            optDay: "일별", optMonth: "월별", optYear: "연별",
+            cmpPrevDay: "어제 대비", cmpPrevMonth: "전월 대비", cmpPrevYear: "작년 대비",
+            dashInc: "수입", dashExp: "지출", dashNet: "순이익", chartTitleExp: "지출 분포", chartTitleInc: "수입 분포",
+            day0: "일", day1: "월", day2: "화", day3: "수", day4: "목", day5: "금", day6: "토",
+            btnClear: "선택 취소", emptyTl: "기록이 없습니다.", tlTitle: "내역",
+            omniTitle: "만능 분석", omniSub: "항목을 다중 선택하여 합산 분석하세요.",
+            omniTarget: "대상:", omniAll: "모든 항목 분석 중", omniAdd: "+ 항목 추가", omniClearAll: "전체 (All)",
+            omniRangeA: "기간 A:", omniRangeB: "기간 B:", btnOmni: "분석 실행", resA: "기간 A", resB: "기간 B", diffTitle: "차액 (B 대비 A)",
+            modalTitle: "기록하기", optExp: "지출", optInc: "수입", saveBtn: "저장", phNote: "내역 (예: 식비)",
+            dictTitle: "사전 관리", dictSub: "화면 표시용 번역을 설정합니다.", dictAddHeader: "새 단어 추가", dictListHeader: "현재 목록", dictAdd: "저장", dictDel: "삭제",
+            cmpEq: "동일", cmpMore: "증가", cmpLess: "감소", alertRestore: "복원하시겠습니까?", alertInput: "입력을 확인하세요."
+        },
+        zh: {
+            title: "财务管家 Pro", greeting: "欢迎，总裁。",
+            tabDash: "数据大盘", tabCal: "日历查询", tabOmni: "多维沙盒",
+            btnExcel: "导出 Excel", btnBackup: "备份数据", btnRestore: "恢复数据", btnDict: "📖 管理词典",
+            optDay: "按日 (Daily)", optMonth: "按月 (Monthly)", optYear: "按年 (Yearly)",
+            cmpPrevDay: "比昨日", cmpPrevMonth: "比上月", cmpPrevYear: "比去年",
+            dashInc: "总收入", dashExp: "总支出", dashNet: "净结余", chartTitleExp: "支出分布", chartTitleInc: "收入分布",
+            day0: "日", day1: "一", day2: "二", day3: "三", day4: "四", day5: "五", day6: "六",
+            btnClear: "取消选中", emptyTl: "暂无记录", tlTitle: "明细流水",
+            omniTitle: "万能数据沙盒", omniSub: "像购物车一样叠加项目，算出组合总额！",
+            omniTarget: "目标:", omniAll: "当前分析: 全部项目", omniAdd: "+ 添加分析项目", omniClearAll: "全选 (All)",
+            omniRangeA: "区间 A:", omniRangeB: "区间 B:", btnOmni: "执行分析", resA: "区间 A", resB: "区间 B", diffTitle: "差额 (B比A)",
+            modalTitle: "记一笔", optExp: "支出", optInc: "收入", saveBtn: "保存", phNote: "输入明细 (支持中文联想)",
+            dictTitle: "自定义翻译词典库", dictSub: "在此添加的中韩对照，系统在底层统一存为韩文。", dictAddHeader: "添加新词汇对照", dictListHeader: "已有词汇", dictAdd: "保存添加", dictDel: "删除",
+            cmpEq: "持平", cmpMore: "多", cmpLess: "少", alertRestore: "警告：恢复将覆盖当前数据，确定吗？", alertInput: "请输入正确的信息"
+        }
+    };
+
+    // --- ✨ 状态与主题管理 ✨ ---
+    let currentTheme = localStorage.getItem('finance_theme') || 'light';
+    let lang = localStorage.getItem('finance_lang') || 'ko';
+    let db = JSON.parse(localStorage.getItem('finance_db_v24')) || [];
+    let userDict = JSON.parse(localStorage.getItem('finance_dict_v24')) || { "식비": "餐饮", "전기요금": "电费", "물품구매": "采购" };
+    
+    let dashFilterType = 'month'; 
+    let dashFilterVal = ''; 
+    let selectedDateStr = null; 
+    let currentView = 'dashboard';
+    let currentChartMode = 'exp'; 
+    let chartInstance = null;
+    let omniSelectedTags = []; 
+
+    function applyTheme() {
+        if(currentTheme === 'dark') {
+            document.documentElement.setAttribute('data-theme', 'dark');
+            document.getElementById('themeBtn').innerText = '🌞';
+        } else {
+            document.documentElement.removeAttribute('data-theme');
+            document.getElementById('themeBtn').innerText = '🌙';
+        }
+        // 重新渲染图表以适配新颜色
+        if(currentView === 'dashboard') renderDashboard();
+    }
+
+    function toggleTheme() {
+        currentTheme = currentTheme === 'dark' ? 'light' : 'dark';
+        localStorage.setItem('finance_theme', currentTheme);
+        applyTheme();
+    }
+
+    function getDisplayNote(rawNote) {
+        if (lang === 'zh' && userDict[rawNote]) return userDict[rawNote];
+        return rawNote;
+    }
+
+    function switchLang(selectedLang) {
+        lang = selectedLang; localStorage.setItem('finance_lang', lang);
+        
+        document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById('lang-' + lang).classList.add('active');
+
+        document.getElementById('t_mainTitle').innerText = i18n[lang].title;
+        document.getElementById('t_greeting').innerText = i18n[lang].greeting;
+        document.getElementById('tab_dashboard').innerText = i18n[lang].tabDash;
+        document.getElementById('tab_calendar').innerText = i18n[lang].tabCal;
+        document.getElementById('tab_omni').innerText = i18n[lang].tabOmni;
+        
+        document.getElementById('t_btnExcel').innerText = i18n[lang].btnExcel;
+        document.getElementById('t_btnBackup').innerText = i18n[lang].btnBackup;
+        document.getElementById('t_btnRestore').innerText = i18n[lang].btnRestore;
+        document.getElementById('t_btnDict').innerText = i18n[lang].btnDict;
+        
+        document.getElementById('t_optDay').innerText = i18n[lang].optDay;
+        document.getElementById('t_optMonth').innerText = i18n[lang].optMonth;
+        document.getElementById('t_optYear').innerText = i18n[lang].optYear;
+
+        document.getElementById('t_dashExp').innerText = i18n[lang].dashExp;
+        document.getElementById('t_dashNet').innerText = i18n[lang].dashNet;
+        document.getElementById('timelineTitle').innerText = i18n[lang].tlTitle;
+        
+        for(let i=0; i<=6; i++) document.getElementById('day'+i).innerText = i18n[lang]['day'+i];
+        document.getElementById('btnClearSelection').innerText = i18n[lang].btnClear;
+        
+        document.getElementById('t_omniTitle').innerText = i18n[lang].omniTitle;
+        document.getElementById('t_omniSub').innerText = i18n[lang].omniSub;
+        document.getElementById('t_omniTarget').innerText = i18n[lang].omniTarget;
+        document.getElementById('t_omniRangeA').innerText = i18n[lang].omniRangeA;
+        document.getElementById('t_omniRangeB').innerText = i18n[lang].omniRangeB;
+        document.getElementById('t_btnOmni').innerText = i18n[lang].btnOmni;
+        document.getElementById('t_resA').innerText = i18n[lang].resA;
+        document.getElementById('t_resB').innerText = i18n[lang].resB;
+        document.getElementById('t_diffTitle').innerText = i18n[lang].diffTitle;
+        
+        document.getElementById('t_a_inc').innerText = i18n[lang].dashInc;
+        document.getElementById('t_a_exp').innerText = i18n[lang].dashExp;
+        document.getElementById('t_a_net').innerText = i18n[lang].dashNet;
+        document.getElementById('t_b_inc').innerText = i18n[lang].dashInc;
+        document.getElementById('t_b_exp').innerText = i18n[lang].dashExp;
+        document.getElementById('t_b_net').innerText = i18n[lang].dashNet;
+
+        document.getElementById('t_modalTitle').innerText = i18n[lang].modalTitle;
+        document.getElementById('btnTypeExp').innerText = i18n[lang].optExp;
+        document.getElementById('btnTypeInc').innerText = i18n[lang].optInc;
+        document.getElementById('fNote').placeholder = i18n[lang].phNote;
+        document.getElementById('t_saveBtn').innerText = i18n[lang].saveBtn;
+
+        document.getElementById('t_dictTitle').innerText = i18n[lang].dictTitle;
+        document.getElementById('t_dictSub').innerText = i18n[lang].dictSub;
+        document.getElementById('t_dictAddHeader').innerText = i18n[lang].dictAddHeader;
+        document.getElementById('t_dictListHeader').innerText = i18n[lang].dictListHeader;
+        document.getElementById('t_dictAdd').innerText = i18n[lang].dictAdd;
+
+        document.getElementById('btnChartExp').innerText = i18n[lang].optExp;
+        document.getElementById('btnChartInc').innerText = i18n[lang].optInc;
+        document.getElementById('t_omniClearAll').innerText = i18n[lang].omniClearAll;
+
+        updateDataList(); renderOmniTags(); renderAll();
+    }
+
+    function init() {
+        applyTheme();
+        const today = new Date();
+        const yy = today.getFullYear();
+        const mm = String(today.getMonth() + 1).padStart(2, '0');
+        const dd = String(today.getDate()).padStart(2, '0');
+        
+        document.getElementById('dashValDay').value = `${yy}-${mm}-${dd}`;
+        document.getElementById('dashValMonth').value = `${yy}-${mm}`;
+        document.getElementById('dashValYear').value = yy;
+        document.getElementById('fDate').valueAsDate = today;
+        
+        dashFilterType = 'month';
+        dashFilterVal = `${yy}-${mm}`;
+        
+        switchLang(lang);
+    }
+
+    function switchView(view) {
+        currentView = view;
+        document.querySelectorAll('.seg-tab').forEach(t => t.classList.remove('active'));
+        document.getElementById('tab_' + view).classList.add('active');
+
+        document.getElementById('view-dashboard').classList.add('hidden');
+        document.getElementById('view-calendar').classList.add('hidden');
+        document.getElementById('view-omni').classList.add('hidden');
+        document.getElementById('sharedHeader').classList.remove('hidden');
+
+        if(view === 'dashboard') document.getElementById('view-dashboard').classList.remove('hidden');
+        else if(view === 'calendar') document.getElementById('view-calendar').classList.remove('hidden');
+        else if(view === 'omni') {
+            document.getElementById('view-omni').classList.remove('hidden');
+            document.getElementById('sharedHeader').classList.add('hidden');
+        }
+        renderAll();
+    }
+
+    function changeDashType() {
+        dashFilterType = document.getElementById('dashType').value;
+        document.getElementById('dashValDay').classList.add('hidden');
+        document.getElementById('dashValMonth').classList.add('hidden');
+        document.getElementById('dashValYear').classList.add('hidden');
+
+        if (dashFilterType === 'day') {
+            document.getElementById('dashValDay').classList.remove('hidden');
+            dashFilterVal = document.getElementById('dashValDay').value;
+        } else if (dashFilterType === 'month') {
+            document.getElementById('dashValMonth').classList.remove('hidden');
+            dashFilterVal = document.getElementById('dashValMonth').value;
+        } else {
+            document.getElementById('dashValYear').classList.remove('hidden');
+            dashFilterVal = document.getElementById('dashValYear').value;
+        }
+        selectedDateStr = null;
+        renderAll();
+    }
+
+    function changeDashVal() {
+        if (dashFilterType === 'day') dashFilterVal = document.getElementById('dashValDay').value;
+        else if (dashFilterType === 'month') dashFilterVal = document.getElementById('dashValMonth').value;
+        else dashFilterVal = document.getElementById('dashValYear').value;
+        
+        selectedDateStr = null; 
+        renderAll();
+    }
+
+    function setChartMode(mode) {
+        currentChartMode = mode;
+        document.getElementById('btnChartExp').classList.remove('active');
+        document.getElementById('btnChartInc').classList.remove('active');
+        if(mode === 'exp') document.getElementById('btnChartExp').classList.add('active');
+        else document.getElementById('btnChartInc').classList.add('active');
+        renderDashboard(); 
+    }
+
+    function updateDataList() {
+        const notes = db.map(item => item.note);
+        const uniqueNotes = [...new Set(notes)]; 
+        const dataList = document.getElementById('historyNotes');
+        const omniSelect = document.getElementById('omniItemSelect');
+        
+        dataList.innerHTML = '';
+        omniSelect.innerHTML = `<option value="">${i18n[lang].omniAdd}</option>`;
+        
+        uniqueNotes.forEach(rawNote => {
+            if(rawNote.trim() !== '') {
+                const dispName = getDisplayNote(rawNote);
+                dataList.innerHTML += `<option value="${dispName}">`;
+                omniSelect.innerHTML += `<option value="${rawNote}">${dispName}</option>`;
+            }
+        });
+    }
+
+    function setEntryType(type) {
+        document.getElementById('fType').value = type;
+        document.getElementById('btnTypeExp').classList.remove('active');
+        document.getElementById('btnTypeInc').classList.remove('active');
+        if(type === 'exp') document.getElementById('btnTypeExp').classList.add('active');
+        else document.getElementById('btnTypeInc').classList.add('active');
+    }
+
+    function handleAdd() {
+        const type = document.getElementById('fType').value;
+        const date = document.getElementById('fDate').value;
+        let inputNote = document.getElementById('fNote').value.trim() || 'Untitled';
+        const amt = parseFloat(document.getElementById('fAmt').value);
+
+        if (!date || isNaN(amt) || amt <= 0) return alert(i18n[lang].alertInput);
+
+        let finalNoteToSave = inputNote;
+        if (lang === 'zh') {
+            for (let kr in userDict) {
+                if (userDict[kr] === inputNote) { finalNoteToSave = kr; break; }
+            }
+        }
+
+        db.push({ id: Date.now(), date, type, note: finalNoteToSave, amt });
+        localStorage.setItem('finance_db_v24', JSON.stringify(db));
+        
+        document.getElementById('fAmt').value = ''; document.getElementById('fNote').value = '';
+        closeModal('addModal', 'modalContent'); updateDataList(); 
+        
+        if (dashFilterType === 'day') { document.getElementById('dashValDay').value = date; } 
+        else if (dashFilterType === 'month') { document.getElementById('dashValMonth').value = date.substring(0, 7); } 
+        else { document.getElementById('dashValYear').value = date.substring(0, 4); }
+        changeDashVal();
+        
+        if(currentView === 'omni') switchView('dashboard');
+    }
+
+    function deleteEntry(id) {
+        if(confirm('Delete?')) {
+            db = db.filter(item => item.id !== id);
+            localStorage.setItem('finance_db_v24', JSON.stringify(db));
+            updateDataList(); renderAll();
+        }
+    }
+
+    function clearDateSelection() { selectedDateStr = null; renderAll(); }
+
+    function renderAll() {
+        if(currentView === 'dashboard') { renderDashboard(); renderTimeline('timelineContainer', false); }
+        if(currentView === 'calendar') { renderCalendar(); renderTimeline('calTimelineContainer', true); }
+    }
+
+    function renderDashboard() {
+        let currInc = 0, currExp = 0, prevInc = 0, prevExp = 0;
+        let chartData = {};
+        
+        let prevValStr = "";
+        let pfx = "";
+        
+        if (!dashFilterVal) return;
+        if (dashFilterType === 'day') {
+            let [y, m, d] = dashFilterVal.split('-');
+            let dateObj = new Date(y, m - 1, d);
+            dateObj.setDate(dateObj.getDate() - 1); 
+            prevValStr = `${dateObj.getFullYear()}-${String(dateObj.getMonth()+1).padStart(2,'0')}-${String(dateObj.getDate()).padStart(2,'0')}`;
+            pfx = i18n[lang].cmpPrevDay;
+            document.getElementById('t_dashNet').innerText = dashFilterVal + " " + i18n[lang].dashNet;
+        } else if (dashFilterType === 'month') {
+            let [y, m] = dashFilterVal.split('-');
+            let dateObj = new Date(y, m - 2, 1); 
+            prevValStr = `${dateObj.getFullYear()}-${String(dateObj.getMonth()+1).padStart(2,'0')}`;
+            pfx = i18n[lang].cmpPrevMonth;
+            document.getElementById('t_dashNet').innerText = dashFilterVal + " " + i18n[lang].dashNet;
+        } else if (dashFilterType === 'year') {
+            prevValStr = String(parseInt(dashFilterVal) - 1); 
+            pfx = i18n[lang].cmpPrevYear;
+            document.getElementById('t_dashNet').innerText = dashFilterVal + (lang==='ko'?"년 ":"年 ") + i18n[lang].dashNet;
+        }
+
+        db.forEach(d => {
+            if(d.date.startsWith(dashFilterVal)) { 
+                if(d.type === 'inc') currInc += d.amt; 
+                else { currExp += d.amt; } 
+                
+                if(d.type === currentChartMode) {
+                    const dispName = getDisplayNote(d.note);
+                    chartData[dispName] = (chartData[dispName] || 0) + d.amt; 
+                }
+            }
+            if(d.date.startsWith(prevValStr)) { if(d.type === 'inc') prevInc += d.amt; else prevExp += d.amt; }
+        });
+
+        document.getElementById('dashInc').innerText = (lang==='ko'?'₩':'¥') + currInc.toLocaleString();
+        document.getElementById('dashExp').innerText = (lang==='ko'?'₩':'¥') + currExp.toLocaleString();
+        document.getElementById('dashNet').innerText = (lang==='ko'?'₩':'¥') + (currInc - currExp).toLocaleString();
+        updateBadge('cmpNet', (currInc-currExp) - (prevInc-prevExp), true, pfx);
+
+        document.getElementById('t_chartTitle').innerText = currentChartMode === 'exp' ? i18n[lang].chartTitleExp : i18n[lang].chartTitleInc;
+
+        const ctx = document.getElementById('expenseChart').getContext('2d');
+        if(chartInstance) chartInstance.destroy();
+        
+        // 响应主题的图表配置
+        const emptyColor = currentTheme === 'dark' ? '#2C2C2E' : '#F2F2F7';
+        
+        if(Object.keys(chartData).length === 0) {
+            chartInstance = new Chart(ctx, { type: 'doughnut', data: { datasets: [{ data: [1], backgroundColor: [emptyColor], borderWidth: 0 }] }, options: { cutout: '80%', plugins:{tooltip:{enabled:false}} } });
+        } else {
+            const colors = currentChartMode === 'exp' 
+                ? ['#FF3B30', '#FF9500', '#FFCC00', '#AF52DE', '#FF2D55', '#5856D6'] 
+                : ['#34C759', '#30B0C7', '#32ADE6', '#0A7AFF', '#00C7BE', '#5AC8FA'];
+            
+            chartInstance = new Chart(ctx, { 
+                type: 'doughnut', 
+                data: { labels: Object.keys(chartData), datasets: [{ data: Object.values(chartData), backgroundColor: colors, borderWidth: 0, hoverOffset: 5 }] }, 
+                options: { cutout: '75%', plugins: { legend: { display: false } } } 
+            });
+        }
+    }
+
+    function updateBadge(id, diff, isIncome, pfx) {
+        const el = document.getElementById(id);
+        const prefixStr = pfx ? `🆚 ${pfx}` : "🆚 ";
+        if (diff === 0) { el.className = 'badge-compare badge-neutral'; el.innerText = prefixStr + " " + i18n[lang].cmpEq; } 
+        else if (diff > 0) {
+            el.className = `badge-compare ${isIncome ? 'badge-good' : 'badge-bad'}`;
+            el.innerText = `${prefixStr} ${i18n[lang].cmpMore} ${Math.abs(diff).toLocaleString()}`;
+        } else {
+            el.className = `badge-compare ${isIncome ? 'badge-bad' : 'badge-good'}`;
+            el.innerText = `${prefixStr} ${i18n[lang].cmpLess} ${Math.abs(diff).toLocaleString()}`;
+        }
+    }
+
+    function renderCalendar() {
+        const tbody = document.getElementById('calendarBody'); tbody.innerHTML = '';
+        
+        let year, month;
+        if (dashFilterType === 'year') { year = parseInt(dashFilterVal); month = 1; }
+        else { [year, month] = dashFilterVal.split('-').map(Number); }
+
+        let calMonthStr = `${year}-${String(month).padStart(2,'0')}`;
+        let firstDay = new Date(year, month - 1, 1).getDay(); 
+        let daysInMonth = new Date(year, month, 0).getDate();
+
+        let dailyData = {};
+        db.forEach(d => {
+            if(d.date.startsWith(calMonthStr)) {
+                if(!dailyData[d.date]) dailyData[d.date] = { inc: 0, exp: 0 };
+                if(d.type === 'inc') dailyData[d.date].inc += d.amt; else dailyData[d.date].exp += d.amt;
+            }
+        });
+
+        let dateNum = 1;
+        for (let i = 0; i < 6; i++) {
+            let row = document.createElement('tr'); let hasData = false;
+            for (let j = 0; j < 7; j++) {
+                let cell = document.createElement('td');
+                if (i === 0 && j < firstDay) cell.classList.add('muted');
+                else if (dateNum > daysInMonth) cell.classList.add('muted');
+                else {
+                    hasData = true;
+                    let targetDateStr = `${year}-${String(month).padStart(2,'0')}-${String(dateNum).padStart(2,'0')}`;
+                    cell.innerHTML = `<span class="cal-date">${dateNum}</span>`;
+                    if(dailyData[targetDateStr]) {
+                        if(dailyData[targetDateStr].inc > 0) cell.innerHTML += `<span class="cal-dot" style="color:var(--success)">+${(dailyData[targetDateStr].inc/10000).toFixed(1)}${lang==='ko'?'만':'w'}</span>`;
+                        if(dailyData[targetDateStr].exp > 0) cell.innerHTML += `<span class="cal-dot" style="color:var(--danger)">-${(dailyData[targetDateStr].exp/10000).toFixed(1)}${lang==='ko'?'만':'w'}</span>`;
+                    }
+                    if(selectedDateStr === targetDateStr) cell.classList.add('active');
+                    cell.onclick = () => { selectedDateStr = (selectedDateStr === targetDateStr) ? null : targetDateStr; renderAll(); };
+                    dateNum++;
+                }
+                row.appendChild(cell);
+            }
+            tbody.appendChild(row); if (!hasData) break;
+        }
+        document.getElementById('btnClearSelection').style.display = selectedDateStr ? 'inline-block' : 'none';
+    }
+
+    function renderTimeline(containerId, respectDateSelection) {
+        const container = document.getElementById(containerId); container.innerHTML = '';
+        
+        let targetData = [];
+        if (respectDateSelection && selectedDateStr) {
+            targetData = db.filter(d => d.date === selectedDateStr);
+        } else {
+            targetData = db.filter(d => d.date.startsWith(dashFilterVal));
+        }
+
+        if(targetData.length === 0) { container.innerHTML = `<div class="card" style="text-align:center; padding:40px; color:var(--text-sub); border:none; box-shadow:none;">${i18n[lang].emptyTl}</div>`; return; }
+
+        const grouped = {}; targetData.forEach(d => { if(!grouped[d.date]) grouped[d.date] = []; grouped[d.date].push(d); });
+        const sortedDates = Object.keys(grouped).sort((a,b) => new Date(b) - new Date(a));
+
+        sortedDates.forEach(date => {
+            let itemsHtml = '';
+            grouped[date].sort((a,b) => b.id - a.id).forEach(item => {
+                const isInc = item.type === 'inc'; const emoji = isInc ? '💰' : '💳';
+                itemsHtml += `
+                    <div class="tl-item">
+                        <div class="tl-left">
+                            <div class="tl-icon" style="color:${isInc?'var(--success)':'var(--text-main)'}">${emoji}</div>
+                            <div>
+                                <div class="tl-note">${getDisplayNote(item.note)}</div>
+                                <div class="tl-cat" style="font-size:12px;color:var(--text-sub);">${isInc? i18n[lang].dashInc : i18n[lang].dashExp}</div>
+                            </div>
+                        </div>
+                        <div class="tl-right">
+                            <div class="tl-amt" style="color:${isInc?'var(--success)':'var(--text-main)'}">${isInc?'+':'-'} ${(lang==='ko'?'₩':'¥')}${item.amt.toLocaleString()}</div>
+                            <button class="tl-del" onclick="deleteEntry(${item.id})">Delete</button>
+                        </div>
+                    </div>`;
+            });
+            container.innerHTML += `<div class="tl-group"><div class="tl-date"><span>${date.substring(5).replace('-','/')}</span></div>${itemsHtml}</div>`;
+        });
+    }
+
+    // --- 沙盒逻辑 ---
+    function addOmniTag(val) {
+        if(!val || omniSelectedTags.includes(val)) return;
+        omniSelectedTags.push(val);
+        document.getElementById('omniItemSelect').value = '';
+        renderOmniTags();
+    }
+    function removeOmniTag(val) { omniSelectedTags = omniSelectedTags.filter(t => t !== val); renderOmniTags(); }
+    function clearOmniTags() { omniSelectedTags = []; renderOmniTags(); }
+    function renderOmniTags() {
+        const container = document.getElementById('omniTagContainer');
+        if(omniSelectedTags.length === 0) {
+            container.innerHTML = `<span style="font-size:13px; color:var(--text-sub); background:var(--surface); padding:4px 10px; border-radius:10px; border:1px solid var(--border);">${i18n[lang].omniAll}</span>`; return;
+        }
+        container.innerHTML = omniSelectedTags.map(t => `<div class="tag-chip">${getDisplayNote(t)} <span onclick="removeOmniTag('${t}')">✕</span></div>`).join('');
+    }
+    function doOmniCalc() {
+        const startA = document.getElementById('omniStartA').value; const endA = document.getElementById('omniEndA').value; 
+        const startB = document.getElementById('omniStartB').value; const endB = document.getElementById('omniEndB').value;
+        if(!startA || !endA) return alert(i18n[lang].alertInput); if(startA > endA) return;
+        document.getElementById('lblRangeA').innerText = `${startA} ~ ${endA}`;
+        let targetDB = omniSelectedTags.length === 0 ? db : db.filter(d => omniSelectedTags.includes(d.note));
+        let incA=0, expA=0; targetDB.forEach(d => { if(d.date >= startA && d.date <= endA) { if(d.type==='inc') incA+=d.amt; else expA+=d.amt; } });
+        document.getElementById('omniIncA').innerText = (lang==='ko'?'₩':'¥') + incA.toLocaleString(); document.getElementById('omniExpA').innerText = (lang==='ko'?'₩':'¥') + expA.toLocaleString(); document.getElementById('omniNetA').innerText = (lang==='ko'?'₩':'¥') + (incA - expA).toLocaleString();
+        if(startB && endB) {
+            document.getElementById('lblRangeB').innerText = `${startB} ~ ${endB}`;
+            let incB=0, expB=0; targetDB.forEach(d => { if(d.date >= startB && d.date <= endB) { if(d.type==='inc') incB+=d.amt; else expB+=d.amt; } });
+            document.getElementById('omniIncB').innerText = (lang==='ko'?'₩':'¥') + incB.toLocaleString(); document.getElementById('omniExpB').innerText = (lang==='ko'?'₩':'¥') + expB.toLocaleString(); document.getElementById('omniNetB').innerText = (lang==='ko'?'₩':'¥') + (incB - expB).toLocaleString();
+            const pfx = "🆚 "; const dInc = incB - incA;
+            document.getElementById('diffIncBadge').innerText = `${pfx} ${i18n[lang].dashInc}: ${dInc>=0?'+':''}${dInc.toLocaleString()}`; document.getElementById('diffIncBadge').style.color = dInc >= 0 ? "var(--success)" : "var(--danger)";
+            const dExp = expB - expA; document.getElementById('diffExpBadge').innerText = `${pfx} ${i18n[lang].dashExp}: ${dExp>=0?'+':''}${dExp.toLocaleString()}`; document.getElementById('diffExpBadge').style.color = dExp <= 0 ? "var(--success)" : "var(--danger)";
+            document.getElementById('diffPanel').style.display = 'block'; document.getElementById('resCardB').style.display = 'block';
+        } else { document.getElementById('diffPanel').style.display = 'none'; document.getElementById('resCardB').style.display = 'none'; }
+        document.getElementById('omniResults').style.display = 'block';
+    }
+
+    // --- ✨ 优化：独立的高级词典管理台 ✨ ---
+    function openDictModal() { 
+        renderDictList(); 
+        document.getElementById('dictModal').style.display = 'flex'; 
+        setTimeout(() => { document.getElementById('dictModal').style.opacity = '1'; document.getElementById('dictModalContent').classList.add('show'); }, 10); 
+    }
+    
+    function renderDictList() {
+        const container = document.getElementById('dictListContainer'); container.innerHTML = '';
+        if (Object.keys(userDict).length === 0) {
+            container.innerHTML = `<div style="text-align:center; padding:20px; color:var(--text-sub); font-size:13px;">등록된 단어가 없습니다. (暂无词汇对照)</div>`;
+            return;
+        }
+        for(let kr in userDict) { 
+            container.innerHTML += `
+                <div class="dict-item">
+                    <div class="dict-item-text">🇰🇷 ${kr} <span>→ 🇨🇳 ${userDict[kr]}</span></div>
+                    <button class="dict-del-btn" onclick="removeDictItem('${kr}')">${i18n[lang].dictDel || '삭제'}</button>
+                </div>`; 
+        }
+    }
+    
+    function addDictItem() {
+        const k = document.getElementById('dKey').value.trim(); const v = document.getElementById('dVal').value.trim();
+        if(!k || !v) return; userDict[k] = v; localStorage.setItem('finance_dict_v24', JSON.stringify(userDict));
+        document.getElementById('dKey').value = ''; document.getElementById('dVal').value = ''; renderDictList(); updateDataList(); renderAll();
+    }
+    
+    function removeDictItem(kr) { 
+        delete userDict[kr]; localStorage.setItem('finance_dict_v24', JSON.stringify(userDict)); 
+        renderDictList(); updateDataList(); renderAll(); 
+    }
+
+    function openAddModal() { document.getElementById('addModal').style.display = 'flex'; setTimeout(() => { document.getElementById('addModal').style.opacity = '1'; document.getElementById('modalContent').classList.add('show'); document.getElementById('fNote').focus(); }, 10); }
+    function closeModal(bgId, contentId) { document.getElementById(bgId).style.opacity = '0'; document.getElementById(contentId).classList.remove('show'); setTimeout(() => { document.getElementById(bgId).style.display = 'none'; }, 300); }
+    function exportJSONBackup() { const blob = new Blob([JSON.stringify({db, userDict}, null, 2)], { type: "application/json" }); const link = document.createElement("a"); link.href = URL.createObjectURL(blob); link.download = `Finance_Vault_V24_${new Date().toISOString().split('T')[0]}.json`; link.click(); }
+    function importJSONBackup(event) { const file = event.target.files[0]; if(!file) return; const reader = new FileReader(); reader.onload = function(e) { try { const imported = JSON.parse(e.target.result); if(confirm(i18n[lang].alertRestore)) { if(imported.db) { db = imported.db; userDict = imported.userDict || {}; } else if(Array.isArray(imported)) { db = imported; } localStorage.setItem('finance_db_v24', JSON.stringify(db)); localStorage.setItem('finance_dict_v24', JSON.stringify(userDict)); updateDataList(); renderOmniTags(); renderAll(); alert("Data Restored!"); } } catch (err) { alert("Error: Invalid JSON File."); } }; reader.readAsText(file); event.target.value = ''; }
+    function exportToExcel() { let csv = "Date,Type,Note(KR),Amount\n"; db.forEach(item => { csv += `${item.date},${item.type==='inc'?'Income':'Expense'},${item.note},${item.amt}\n`; }); const blob = new Blob(["\ufeff" + csv], { type: 'text/csv;charset=utf-8;' }); const link = document.createElement("a"); link.href = URL.createObjectURL(blob); link.download = `Finance_Official_${new Date().toISOString().split('T')[0]}.csv`; link.click(); }
+
+    init();
+</script>
+</body>
+</html>
