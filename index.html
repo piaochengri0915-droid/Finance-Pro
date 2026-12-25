@@ -622,6 +622,8 @@
         if(currentView === 'calendar') { renderCalendar(); renderTimeline('calTimelineContainer', true); }
     }
 
+    function formatKRW(amount) { return '₩' + amount.toLocaleString(); }
+
     function renderDashboard() {
         let currInc = 0, currExp = 0, prevInc = 0, prevExp = 0;
         let chartData = {};
@@ -662,9 +664,9 @@
             if(d.date.startsWith(prevValStr)) { if(d.type === 'inc') prevInc += d.amt; else prevExp += d.amt; }
         });
 
-        document.getElementById('dashInc').innerText = (lang==='ko'?'₩':'¥') + currInc.toLocaleString();
-        document.getElementById('dashExp').innerText = (lang==='ko'?'₩':'¥') + currExp.toLocaleString();
-        document.getElementById('dashNet').innerText = (lang==='ko'?'₩':'¥') + (currInc - currExp).toLocaleString();
+        document.getElementById('dashInc').innerText = formatKRW(currInc);
+        document.getElementById('dashExp').innerText = formatKRW(currExp);
+        document.getElementById('dashNet').innerText = formatKRW(currInc - currExp);
         updateBadge('cmpNet', (currInc-currExp) - (prevInc-prevExp), true, pfx);
 
         document.getElementById('t_chartTitle').innerText = currentChartMode === 'exp' ? i18n[lang].chartTitleExp : i18n[lang].chartTitleInc;
@@ -777,7 +779,7 @@
                             </div>
                         </div>
                         <div class="tl-right">
-                            <div class="tl-amt" style="color:${isInc?'var(--success)':'var(--text-main)'}">${isInc?'+':'-'} ${(lang==='ko'?'₩':'¥')}${item.amt.toLocaleString()}</div>
+                            <div class="tl-amt" style="color:${isInc?'var(--success)':'var(--text-main)'}">${isInc?'+':'-'} ${formatKRW(item.amt)}</div>
                             <button class="tl-del" onclick="deleteEntry(${item.id})">Delete</button>
                         </div>
                     </div>`;
@@ -809,11 +811,11 @@
         document.getElementById('lblRangeA').innerText = `${startA} ~ ${endA}`;
         let targetDB = omniSelectedTags.length === 0 ? db : db.filter(d => omniSelectedTags.includes(d.note));
         let incA=0, expA=0; targetDB.forEach(d => { if(d.date >= startA && d.date <= endA) { if(d.type==='inc') incA+=d.amt; else expA+=d.amt; } });
-        document.getElementById('omniIncA').innerText = (lang==='ko'?'₩':'¥') + incA.toLocaleString(); document.getElementById('omniExpA').innerText = (lang==='ko'?'₩':'¥') + expA.toLocaleString(); document.getElementById('omniNetA').innerText = (lang==='ko'?'₩':'¥') + (incA - expA).toLocaleString();
+        document.getElementById('omniIncA').innerText = formatKRW(incA); document.getElementById('omniExpA').innerText = formatKRW(expA); document.getElementById('omniNetA').innerText = formatKRW(incA - expA);
         if(startB && endB) {
             document.getElementById('lblRangeB').innerText = `${startB} ~ ${endB}`;
             let incB=0, expB=0; targetDB.forEach(d => { if(d.date >= startB && d.date <= endB) { if(d.type==='inc') incB+=d.amt; else expB+=d.amt; } });
-            document.getElementById('omniIncB').innerText = (lang==='ko'?'₩':'¥') + incB.toLocaleString(); document.getElementById('omniExpB').innerText = (lang==='ko'?'₩':'¥') + expB.toLocaleString(); document.getElementById('omniNetB').innerText = (lang==='ko'?'₩':'¥') + (incB - expB).toLocaleString();
+            document.getElementById('omniIncB').innerText = formatKRW(incB); document.getElementById('omniExpB').innerText = formatKRW(expB); document.getElementById('omniNetB').innerText = formatKRW(incB - expB);
             const pfx = "🆚 "; const dInc = incB - incA;
             document.getElementById('diffIncBadge').innerText = `${pfx} ${i18n[lang].dashInc}: ${dInc>=0?'+':''}${dInc.toLocaleString()}`; document.getElementById('diffIncBadge').style.color = dInc >= 0 ? "var(--success)" : "var(--danger)";
             const dExp = expB - expA; document.getElementById('diffExpBadge').innerText = `${pfx} ${i18n[lang].dashExp}: ${dExp>=0?'+':''}${dExp.toLocaleString()}`; document.getElementById('diffExpBadge').style.color = dExp <= 0 ? "var(--success)" : "var(--danger)";
@@ -859,7 +861,23 @@
     function closeModal(bgId, contentId) { document.getElementById(bgId).style.opacity = '0'; document.getElementById(contentId).classList.remove('show'); setTimeout(() => { document.getElementById(bgId).style.display = 'none'; }, 300); }
     function exportJSONBackup() { const blob = new Blob([JSON.stringify({db, userDict}, null, 2)], { type: "application/json" }); const link = document.createElement("a"); link.href = URL.createObjectURL(blob); link.download = `Finance_Vault_V24_${new Date().toISOString().split('T')[0]}.json`; link.click(); }
     function importJSONBackup(event) { const file = event.target.files[0]; if(!file) return; const reader = new FileReader(); reader.onload = function(e) { try { const imported = JSON.parse(e.target.result); if(confirm(i18n[lang].alertRestore)) { if(imported.db) { db = imported.db; userDict = imported.userDict || {}; } else if(Array.isArray(imported)) { db = imported; } localStorage.setItem('finance_db_v24', JSON.stringify(db)); localStorage.setItem('finance_dict_v24', JSON.stringify(userDict)); updateDataList(); renderOmniTags(); renderAll(); alert("Data Restored!"); } } catch (err) { alert("Error: Invalid JSON File."); } }; reader.readAsText(file); event.target.value = ''; }
-    function exportToExcel() { let csv = "Date,Type,Note(KR),Amount\n"; db.forEach(item => { csv += `${item.date},${item.type==='inc'?'Income':'Expense'},${item.note},${item.amt}\n`; }); const blob = new Blob(["\ufeff" + csv], { type: 'text/csv;charset=utf-8;' }); const link = document.createElement("a"); link.href = URL.createObjectURL(blob); link.download = `Finance_Official_${new Date().toISOString().split('T')[0]}.csv`; link.click(); }
+    function escapeCSVField(value) {
+        const text = String(value);
+        return /[,"\r\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
+    }
+
+    function exportToExcel() {
+        let csv = "Date,Type,Note(KR),Amount\n";
+        db.forEach(item => {
+            const fields = [item.date, item.type === 'inc' ? 'Income' : 'Expense', item.note, item.amt];
+            csv += fields.map(escapeCSVField).join(',') + '\n';
+        });
+        const blob = new Blob(["\ufeff" + csv], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = `Finance_Official_${new Date().toISOString().split('T')[0]}.csv`;
+        link.click();
+    }
 
     init();
 </script>
